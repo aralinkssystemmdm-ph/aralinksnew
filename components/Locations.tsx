@@ -14,9 +14,10 @@ interface Location {
 
 interface LocationsProps {
   isDarkMode?: boolean;
+  userRole?: string | null;
 }
 
-const Locations: React.FC<LocationsProps> = ({ isDarkMode = false }) => {
+const Locations: React.FC<LocationsProps> = ({ isDarkMode = false, userRole = 'Staff' }) => {
   const { showSuccess, showError, showDelete } = useNotification();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,62 +180,64 @@ const Locations: React.FC<LocationsProps> = ({ isDarkMode = false }) => {
 
   return (
     <div className={`w-full h-full overflow-y-auto pr-2 animate-in fade-in duration-500 pb-8 ${isDarkMode ? 'bg-slate-950 text-white' : 'bg-[#F5F6F8]'}`}>
-      <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400 mb-4 ml-1">Register New Site</p>
-        <div className={`p-6 md:p-8 rounded-[2rem] border-2 shadow-xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
-          <form onSubmit={handleAddLocation} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Location Name</label>
-                <div className="relative group">
-                  <div className={`absolute inset-y-0 left-4 flex items-center pointer-events-none transition-colors ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`} style={{ color: 'color-mix(in srgb, var(--brand-accent), transparent 40%)' }}>
-                    <MapPin size={18} />
+      {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+        <div className="mb-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400 mb-4 ml-1">Register New Site</p>
+          <div className={`p-6 md:p-8 rounded-[2rem] border-2 shadow-xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
+            <form onSubmit={handleAddLocation} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Location Name</label>
+                  <div className="relative group">
+                    <div className={`absolute inset-y-0 left-4 flex items-center pointer-events-none transition-colors ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`} style={{ color: 'color-mix(in srgb, var(--brand-accent), transparent 40%)' }}>
+                      <MapPin size={18} />
+                    </div>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Main Depot"
+                      value={newLocationName}
+                      onChange={(e) => setNewLocationName(e.target.value)}
+                      className={`w-full h-14 pl-12 pr-4 rounded-2xl border-2 focus:outline-none focus:ring-4 transition-all font-bold ${
+                        isDarkMode ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-600' : 'bg-slate-50 border-slate-100 text-slate-700 placeholder:text-slate-400'
+                      }`}
+                      style={{ '--tw-ring-color': 'color-mix(in srgb, var(--brand-accent), transparent 80%)', borderColor: 'color-mix(in srgb, var(--brand-accent), transparent 80%)' } as any}
+                    />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Description / Purpose</label>
                   <input 
                     type="text" 
-                    placeholder="e.g. Main Depot"
-                    value={newLocationName}
-                    onChange={(e) => setNewLocationName(e.target.value)}
-                    className={`w-full h-14 pl-12 pr-4 rounded-2xl border-2 focus:outline-none focus:ring-4 transition-all font-bold ${
+                    placeholder="e.g. Regional storage for South Luzon..."
+                    value={newLocationDesc}
+                    onChange={(e) => setNewLocationDesc(e.target.value)}
+                    className={`w-full h-14 px-6 rounded-2xl border-2 focus:outline-none focus:ring-4 transition-all font-bold ${
                       isDarkMode ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-600' : 'bg-slate-50 border-slate-100 text-slate-700 placeholder:text-slate-400'
                     }`}
                     style={{ '--tw-ring-color': 'color-mix(in srgb, var(--brand-accent), transparent 80%)', borderColor: 'color-mix(in srgb, var(--brand-accent), transparent 80%)' } as any}
                   />
                 </div>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Description / Purpose</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. Regional storage for South Luzon..."
-                  value={newLocationDesc}
-                  onChange={(e) => setNewLocationDesc(e.target.value)}
-                  className={`w-full h-14 px-6 rounded-2xl border-2 focus:outline-none focus:ring-4 transition-all font-bold ${
-                    isDarkMode ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-600' : 'bg-slate-50 border-slate-100 text-slate-700 placeholder:text-slate-400'
-                  }`}
-                  style={{ '--tw-ring-color': 'color-mix(in srgb, var(--brand-accent), transparent 80%)', borderColor: 'color-mix(in srgb, var(--brand-accent), transparent 80%)' } as any}
-                />
+              
+              <div className="flex justify-end">
+                <button 
+                  type="submit"
+                  disabled={isAdding || !newLocationName.trim()}
+                  className="h-14 px-10 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-3"
+                  style={{ 
+                    backgroundColor: 'var(--brand-accent)',
+                    boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+                  }}
+                >
+                  {isAdding ? <Loader2 className="animate-spin" size={20} /> : <Plus size={20} />}
+                  <span>Add Storage Location</span>
+                </button>
               </div>
-            </div>
-            
-            <div className="flex justify-end">
-              <button 
-                type="submit"
-                disabled={isAdding || !newLocationName.trim()}
-                className="h-14 px-10 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-3"
-                style={{ 
-                  backgroundColor: 'var(--brand-accent)',
-                  boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-                }}
-              >
-                {isAdding ? <Loader2 className="animate-spin" size={20} /> : <Plus size={20} />}
-                <span>Add Storage Location</span>
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="space-y-4 mb-10">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400 mb-4 ml-1">Existing Storage Infrastructure</p>
@@ -328,7 +331,7 @@ const Locations: React.FC<LocationsProps> = ({ isDarkMode = false }) => {
                   )}
                 </div>
 
-                {!editingLocation && (
+                {!editingLocation && (userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
                   <div className="flex items-center gap-3 md:opacity-0 group-hover:opacity-100 transition-all duration-300">
                     <button 
                       onClick={(e) => { 
@@ -354,7 +357,11 @@ const Locations: React.FC<LocationsProps> = ({ isDarkMode = false }) => {
                       <Trash2 size={18} strokeWidth={2.5} />
                     </button>
                   </div>
-                )}
+                ) : !editingLocation ? (
+                  <div className="flex items-center gap-2 text-slate-400 md:opacity-0 group-hover:opacity-100 transition-all">
+                     <span className="text-[9px] font-black uppercase tracking-widest">Active Node</span>
+                  </div>
+                ) : null}
               </div>
               
               {/* Status Indicator Bar */}

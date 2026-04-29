@@ -23,22 +23,23 @@ const Catalog: React.FC<CatalogProps> = ({ initialTab = 'equipment', isDarkMode 
     setActiveTab(initialTab);
   }, [initialTab]);
 
-  const isAdmin = userRole?.toLowerCase() === 'admin';
+  const isAdmin = userRole === 'Admin' || userRole === 'SUPERADMIN';
 
   const renderContent = () => {
     switch (activeTab) {
       case 'equipment':
-        return <Equipment initialTab="equipment" isDarkMode={isDarkMode} />;
+        return <Equipment initialTab="equipment" isDarkMode={isDarkMode} userRole={userRole} />;
       case 'bundle':
-        return <Equipment initialTab="bundle" isDarkMode={isDarkMode} />;
+        return <Equipment initialTab="bundle" isDarkMode={isDarkMode} userRole={userRole} />;
       case 'school':
-        return <Schools isDarkMode={isDarkMode} />;
+        return <Schools isDarkMode={isDarkMode} userRole={userRole} />;
       case 'location':
-        return <Locations isDarkMode={isDarkMode} />;
+        return <Locations isDarkMode={isDarkMode} userRole={userRole} />;
       case 'users':
+        if (!isAdmin) return <Equipment initialTab="equipment" isDarkMode={isDarkMode} userRole={userRole} />;
         return <Users isDarkMode={isDarkMode} userRole={userRole} currentUsername={currentUsername} />;
       default:
-        return <Equipment initialTab="equipment" isDarkMode={isDarkMode} />;
+        return <Equipment initialTab="equipment" isDarkMode={isDarkMode} userRole={userRole} />;
     }
   };
 

@@ -19,6 +19,7 @@ interface ItemsRequestProps {
   isDarkMode?: boolean;
   prefillItem?: string;
   prefillCode?: string;
+  userRole?: string | null;
 }
 
 export interface RequestData {
@@ -59,6 +60,7 @@ interface RequestDetailsSidebarProps {
   onNavigate?: (viewId: string, params?: any) => void;
   onOpenPrint: () => void;
   onUpdateDelivery: () => void;
+  userRole?: string | null;
 }
 
 const RequestDetailsSidebar: React.FC<RequestDetailsSidebarProps> = ({ 
@@ -68,7 +70,8 @@ const RequestDetailsSidebar: React.FC<RequestDetailsSidebarProps> = ({
   isDarkMode,
   onNavigate,
   onOpenPrint,
-  onUpdateDelivery
+  onUpdateDelivery,
+  userRole = 'Staff'
 }) => {
   const [history, setHistory] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -494,14 +497,16 @@ const RequestDetailsSidebar: React.FC<RequestDetailsSidebarProps> = ({
 
       {/* Footer Actions */}
       <div className={`p-6 border-t shrink-0 flex flex-col-reverse gap-3 ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
-         <button 
-           onClick={onUpdateDelivery}
-           className={`w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${
-             isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-           }`}
-         >
-           <Edit3 size={12} /> Update Delivery
-         </button>
+         {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+           <button 
+             onClick={onUpdateDelivery}
+             className={`w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${
+               isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+             }`}
+           >
+             <Edit3 size={12} /> Update Delivery
+           </button>
+         )}
          <button 
            onClick={onOpenPrint}
            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-white text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
@@ -524,7 +529,8 @@ const ItemsRequest: React.FC<ItemsRequestProps> = ({
   openNewRequest = false,
   isDarkMode = false,
   prefillItem,
-  prefillCode
+  prefillCode,
+  userRole = 'Staff'
 }) => {
   const { showSuccess, showError, showDelete } = useNotification();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1000,66 +1006,76 @@ const ItemsRequest: React.FC<ItemsRequestProps> = ({
         </div>
 
         <div className="flex-1 min-w-0 px-2 whitespace-nowrap flex items-center justify-center gap-1 opacity-100 group-hover:opacity-100 transition-all duration-200" onClick={(e) => e.stopPropagation()}>
-          {isDelivered ? (
-            <button 
-              onClick={() => { setVerificationRequest(req); setIsVerificationModalOpen(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-[#EFF6FF] cursor-pointer text-xs font-bold transition-all"
-            >
-              <Archive size={14} />
-              <span>View History</span>
-            </button>
-          ) : (
-            <>
-              {!isFinalized && (
-                <button 
-                  onClick={() => { setEditingRequest(req); setIsModalOpen(true); }}
-                  disabled={!!req.poNumber}
-                  className={`p-2 transition-all active:scale-95 rounded-md ${
-                    req.poNumber 
-                      ? 'text-gray-300 dark:text-slate-700 cursor-not-allowed opacity-50' 
-                      : 'text-gray-500 hover:text-orange-500 hover:bg-orange-50 dark:text-slate-600 dark:hover:bg-orange-500/10'
-                  }`}
-                  title={req.poNumber ? "Locked: Cannot edit request with assigned PO" : "Edit Entry"}
-                >
-                  <Edit3 size={18} />
-                </button>
-              )}
-
-                <button 
-                  onClick={() => {
-                    setPoModalRequest(req);
-                    setPoEntries(parsePOString(req.poNumber, req.items || []));
-                    setIsPoModalOpen(true);
-                  }}
-                  className="p-2 text-gray-500 hover:text-[#2563EB] hover:bg-[#EFF6FF] dark:text-slate-600 dark:hover:bg-[#2563EB]/10 rounded-md transition-all active:scale-95"
-                  title={req.poNumber ? "Manage PO Number" : "Assign PO Number"}
-                >
-                  <Plus size={18} />
-                </button>
-
-              {isPartial && (
-                <button 
-                  onClick={() => req.poNumber && handleCheckItems(req)}
-                  disabled={isCompleting || !req.poNumber}
-                  className={`p-2 rounded-md transition-all active:scale-95 ${
-                    !req.poNumber ? 'opacity-50 cursor-not-allowed text-gray-400' : 
-                    isPartial ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20' : 
-                    'text-gray-500 hover:text-emerald-500 hover:bg-emerald-50 dark:text-slate-600 dark:hover:bg-emerald-500/10'
-                  }`}
-                  title={!req.poNumber ? 'Please add PO number first' : isPartial ? 'Verify Received Items' : 'Check Items'}
-                >
-                  {isCompleting ? <Loader2 size={18} className="animate-spin text-emerald-500" /> : <CheckSquare size={18} className={req.poNumber ? "group-hover:scale-110 transition-transform" : ""} />}
-                </button>
-              )}
-              
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
+            isDelivered ? (
               <button 
-                onClick={() => { setIsBulkDeleting(false); setRequestToDelete(req); setIsDeleteModalOpen(true); }}
-                className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 dark:text-slate-600 dark:hover:bg-red-500/10 rounded-md transition-all active:scale-95"
-                title="Archive"
+                onClick={() => { setVerificationRequest(req); setIsVerificationModalOpen(true); }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-[#EFF6FF] cursor-pointer text-xs font-bold transition-all"
               >
-                <Archive size={18} />
+                <Archive size={14} />
+                <span>View History</span>
               </button>
-            </>
+            ) : (
+              <>
+                {!isFinalized && (
+                  <button 
+                    onClick={() => { setEditingRequest(req); setIsModalOpen(true); }}
+                    disabled={!!req.poNumber}
+                    className={`p-2 transition-all active:scale-95 rounded-md ${
+                      req.poNumber 
+                        ? 'text-gray-300 dark:text-slate-700 cursor-not-allowed opacity-50' 
+                        : 'text-gray-500 hover:text-orange-500 hover:bg-orange-50 dark:text-slate-600 dark:hover:bg-orange-500/10'
+                    }`}
+                    title={req.poNumber ? "Locked: Cannot edit request with assigned PO" : "Edit Entry"}
+                  >
+                    <Edit3 size={18} />
+                  </button>
+                )}
+
+                  <button 
+                    onClick={() => {
+                      setPoModalRequest(req);
+                      setPoEntries(parsePOString(req.poNumber, req.items || []));
+                      setIsPoModalOpen(true);
+                    }}
+                    className="p-2 text-gray-500 hover:text-[#2563EB] hover:bg-[#EFF6FF] dark:text-slate-600 dark:hover:bg-[#2563EB]/10 rounded-md transition-all active:scale-95"
+                    title={req.poNumber ? "Manage PO Number" : "Assign PO Number"}
+                  >
+                    <Plus size={18} />
+                  </button>
+
+                {isPartial && (
+                  <button 
+                    onClick={() => req.poNumber && handleCheckItems(req)}
+                    disabled={isCompleting || !req.poNumber}
+                    className={`p-2 rounded-md transition-all active:scale-95 ${
+                      !req.poNumber ? 'opacity-50 cursor-not-allowed text-gray-400' : 
+                      isPartial ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20' : 
+                      'text-gray-500 hover:text-emerald-500 hover:bg-emerald-50 dark:text-slate-600 dark:hover:bg-emerald-500/10'
+                    }`}
+                    title={!req.poNumber ? 'Please add PO number first' : isPartial ? 'Verify Received Items' : 'Check Items'}
+                  >
+                    {isCompleting ? <Loader2 size={18} className="animate-spin text-emerald-500" /> : <CheckSquare size={18} className={req.poNumber ? "group-hover:scale-110 transition-transform" : ""} />}
+                  </button>
+                )}
+                
+                <button 
+                  onClick={() => { setIsBulkDeleting(false); setRequestToDelete(req); setIsDeleteModalOpen(true); }}
+                  className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 dark:text-slate-600 dark:hover:bg-red-500/10 rounded-md transition-all active:scale-95"
+                  title="Archive"
+                >
+                  <Archive size={18} />
+                </button>
+              </>
+            )
+          ) : (
+            <button 
+              onClick={() => { setSelectedDetailsRequest(req); setIsSidebarOpen(true); }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-[#EFF6FF] cursor-pointer text-[10px] font-black uppercase tracking-widest transition-all"
+            >
+              <Eye size={14} />
+              <span>Details</span>
+            </button>
           )}
         </div>
       </div>
@@ -1576,42 +1592,46 @@ const ItemsRequest: React.FC<ItemsRequestProps> = ({
         </div>
         
         <div className="flex items-center w-full lg:w-auto gap-3">
-          <button 
-            onClick={() => {
-              setIsMultiSelect(!isMultiSelect);
-              if (isMultiSelect) setSelectedIds(new Set());
-            }}
-            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 font-bold text-xs border shadow-sm ${
-              isMultiSelect 
-                ? 'text-white' 
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-            style={{ 
-              backgroundColor: isMultiSelect ? 'var(--brand-accent)' : undefined,
-              borderColor: isMultiSelect ? 'var(--brand-accent)' : undefined,
-              boxShadow: isMultiSelect ? '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 80%)' : undefined
-            }}
-            title="Toggle Multi-select"
-          >
-            {isMultiSelect ? <CheckSquare size={16} /> : <Square size={16} />}
-            <span>Select</span>
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              onClick={() => {
+                setIsMultiSelect(!isMultiSelect);
+                if (isMultiSelect) setSelectedIds(new Set());
+              }}
+              className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 font-bold text-xs border shadow-sm ${
+                isMultiSelect 
+                  ? 'text-white' 
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+              style={{ 
+                backgroundColor: isMultiSelect ? 'var(--brand-accent)' : undefined,
+                borderColor: isMultiSelect ? 'var(--brand-accent)' : undefined,
+                boxShadow: isMultiSelect ? '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 80%)' : undefined
+              }}
+              title="Toggle Multi-select"
+            >
+              {isMultiSelect ? <CheckSquare size={16} /> : <Square size={16} />}
+              <span>Select</span>
+            </button>
+          )}
 
-          <button 
-            disabled={!isSupabaseConfigured}
-            onClick={() => {
-              setEditingRequest(null);
-              setIsModalOpen(true);
-            }}
-            className="w-full lg:w-auto text-white px-6 py-2.5 rounded-xl font-bold text-xs md:text-sm transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
-            style={{ 
-              backgroundColor: 'var(--brand-accent)',
-              boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 80%)'
-            }}
-          >
-            <Plus size={16} />
-            {toTitleCase("New Requisition")}
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              disabled={!isSupabaseConfigured}
+              onClick={() => {
+                setEditingRequest(null);
+                setIsModalOpen(true);
+              }}
+              className="w-full lg:w-auto text-white px-6 py-2.5 rounded-xl font-bold text-xs md:text-sm transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              style={{ 
+                backgroundColor: 'var(--brand-accent)',
+                boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 80%)'
+              }}
+            >
+              <Plus size={16} />
+              {toTitleCase("New Requisition")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -1706,6 +1726,7 @@ const ItemsRequest: React.FC<ItemsRequestProps> = ({
               request={selectedDetailsRequest}
               isDarkMode={isDarkMode}
               onNavigate={onNavigate}
+              userRole={userRole}
               onOpenPrint={() => {
                 setPreviewRequest(selectedDetailsRequest);
                 setIsPreviewOpen(true);

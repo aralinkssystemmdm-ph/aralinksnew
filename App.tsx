@@ -464,13 +464,15 @@ const App: React.FC = () => {
               isExpanded={isSidebarHovered} 
               onClick={() => handleNavigate('location')} 
             />
-            <NavItem 
-              icon={<UsersIcon />} 
-              label="Users" 
-              isActive={activeView === 'users'} 
-              isExpanded={isSidebarHovered} 
-              onClick={() => handleNavigate('users')} 
-            />
+            {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+              <NavItem 
+                icon={<UsersIcon />} 
+                label="Users" 
+                isActive={activeView === 'users'} 
+                isExpanded={isSidebarHovered} 
+                onClick={() => handleNavigate('users')} 
+              />
+            )}
 
             {/* SYSTEM SECTION */}
             <NavCategory label="System" isExpanded={isSidebarHovered} />
@@ -576,7 +578,7 @@ const App: React.FC = () => {
               </button>
             </div>
             <div className="flex-grow p-4 flex flex-col gap-1 overflow-y-auto">
-              {navItems.map((item) => (
+              {navItems.filter(item => item.id !== 'users' || (userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole)).map((item) => (
                 <div key={item.label}>
                   {item.children ? (
                     <div className="flex flex-col gap-1">
@@ -667,6 +669,7 @@ const App: React.FC = () => {
                 isDarkMode={isDarkMode} 
                 prefillItem={prefillData.item}
                 prefillCode={prefillData.code}
+                userRole={userRole}
               />
             } />
             <Route path="/requests/:requestId/serial-entry" element={<SerialNumberEntryPage />} />
@@ -676,6 +679,7 @@ const App: React.FC = () => {
                 initialView={activeInventoryTab} 
                 autoOpenTransfer={shouldOpenTransferModal} 
                 isDarkMode={isDarkMode} 
+                userRole={userRole}
               />
             } />
             <Route path="/catalog" element={<Catalog initialTab={activeEquipmentTab} isDarkMode={isDarkMode} userRole={userRole} currentUsername={currentUser} />} />

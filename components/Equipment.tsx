@@ -30,11 +30,12 @@ interface BundleItem {
 interface EquipmentProps {
   initialTab?: 'equipment' | 'bundle';
   isDarkMode?: boolean;
+  userRole?: string | null;
 }
 
 type StatusFilter = 'All' | 'ACTIVE' | 'INACTIVE';
 
-const Equipment: React.FC<EquipmentProps> = ({ initialTab = 'equipment', isDarkMode = false }) => {
+const Equipment: React.FC<EquipmentProps> = ({ initialTab = 'equipment', isDarkMode = false, userRole = 'Staff' }) => {
   const { showSuccess, showError, showDelete, showInfo } = useNotification();
   const [activeTab, setActiveTab] = useState<'equipment' | 'bundle'>(initialTab);
 
@@ -328,39 +329,43 @@ const Equipment: React.FC<EquipmentProps> = ({ initialTab = 'equipment', isDarkM
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-          <button 
-            onClick={() => {
-              setIsSelectionMode(!isSelectionMode);
-              if (isSelectionMode) setSelectedIds(new Set());
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border transition-all active:scale-95 ${
-              isSelectionMode 
-                ? 'text-white shadow-lg' 
-                : (isDarkMode 
-                    ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:border-slate-600' 
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 shadow-sm')
-            }`}
-            style={isSelectionMode ? { 
-              backgroundColor: 'var(--brand-accent)', 
-              borderColor: 'var(--brand-accent)',
-              boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-            } : {}}
-          >
-            <CheckSquare size={16} className={isSelectionMode ? 'animate-pulse' : ''} />
-            <span>{isSelectionMode ? 'Cancel Selection' : 'Select'}</span>
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              onClick={() => {
+                setIsSelectionMode(!isSelectionMode);
+                if (isSelectionMode) setSelectedIds(new Set());
+              }}
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border transition-all active:scale-95 ${
+                isSelectionMode 
+                  ? 'text-white shadow-lg' 
+                  : (isDarkMode 
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:border-slate-600' 
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 shadow-sm')
+              }`}
+              style={isSelectionMode ? { 
+                backgroundColor: 'var(--brand-accent)', 
+                borderColor: 'var(--brand-accent)',
+                boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+              } : {}}
+            >
+              <CheckSquare size={16} className={isSelectionMode ? 'animate-pulse' : ''} />
+              <span>{isSelectionMode ? 'Cancel Selection' : 'Select'}</span>
+            </button>
+          )}
 
-          <button 
-            onClick={activeTab === 'equipment' ? () => setIsAddEquipmentModalOpen(true) : () => setIsAddBundleModalOpen(true)}
-            className="w-full lg:w-auto px-5 md:px-7 py-3 md:py-3.5 text-white rounded-xl md:rounded-2xl font-bold text-sm md:text-base shadow-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
-            style={{ 
-              backgroundColor: 'var(--brand-accent)',
-              boxShadow: '0 10px 25px -5px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-            }}
-          >
-            <Plus size={18} md:size={20} />
-            <span className="">{toTitleCase("Add Item")}</span>
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              onClick={activeTab === 'equipment' ? () => setIsAddEquipmentModalOpen(true) : () => setIsAddBundleModalOpen(true)}
+              className="w-full lg:w-auto px-5 md:px-7 py-3 md:py-3.5 text-white rounded-xl md:rounded-2xl font-bold text-sm md:text-base shadow-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
+              style={{ 
+                backgroundColor: 'var(--brand-accent)',
+                boxShadow: '0 10px 25px -5px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+              }}
+            >
+              <Plus size={18} md:size={20} />
+              <span className="">{toTitleCase("Add Item")}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -406,7 +411,11 @@ const Equipment: React.FC<EquipmentProps> = ({ initialTab = 'equipment', isDarkM
                       <th className="px-6 py-3 font-semibold text-[11px] tracking-wider text-gray-700 dark:text-slate-400 whitespace-nowrap uppercase">Program</th>
                     </>
                   )}
-                  <th className="px-6 py-3 font-semibold text-[11px] tracking-wider text-gray-700 dark:text-slate-400 text-center w-48 whitespace-nowrap uppercase">Actions</th>
+                  {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
+                    <th className="px-6 py-3 font-semibold text-[11px] tracking-wider text-gray-700 dark:text-slate-400 text-center w-48 whitespace-nowrap uppercase">Actions</th>
+                  ) : (
+                    <th className="px-6 py-3 font-semibold text-[11px] tracking-wider text-gray-700 dark:text-slate-400 text-center w-32 whitespace-nowrap uppercase">Details</th>
+                  )}
                 </tr>
               </thead>
               <tbody className={`divide-y ${isDarkMode ? 'divide-white/5' : 'divide-slate-50'}`}>
@@ -520,70 +529,94 @@ const Equipment: React.FC<EquipmentProps> = ({ initialTab = 'equipment', isDarkM
                       )}
                       <td className="px-4 py-3 md:py-4">
                         <div className="flex items-center justify-center gap-2">
-                          {activeTab === 'bundle' && (
+                          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
                             <>
-                              <button 
-                                onClick={() => {
-                                  setEditingItem(item);
-                                  setIsAddBundleModalOpen(true);
-                                }}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95 group/btn ${
-                                  isDarkMode ? 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-                                }`}
-                              >
-                                <Eye size={14} className="group-hover/btn:scale-110 transition-transform" />
-                                <span>View List</span>
-                              </button>
-                              <button 
-                                onClick={() => { setItemToDelete(item); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
-                                className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
-                                  isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50'
-                                }`}
-                                title="Delete Bundle"
-                              >
-                                <Trash2 size={18} className="group-hover/btn:scale-110 transition-transform" />
-                              </button>
+                              {activeTab === 'bundle' && (
+                                <>
+                                  <button 
+                                    onClick={() => {
+                                      setEditingItem(item);
+                                      setIsAddBundleModalOpen(true);
+                                    }}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95 group/btn ${
+                                      isDarkMode ? 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                                    }`}
+                                  >
+                                    <Eye size={14} className="group-hover/btn:scale-110 transition-transform" />
+                                    <span>View List</span>
+                                  </button>
+                                  <button 
+                                    onClick={() => { setItemToDelete(item); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
+                                    className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
+                                      isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50'
+                                    }`}
+                                    title="Delete Bundle"
+                                  >
+                                    <Trash2 size={18} className="group-hover/btn:scale-110 transition-transform" />
+                                  </button>
+                                </>
+                              )}
+                              {activeTab === 'equipment' && (
+                                <>
+                                  <button 
+                                    onClick={() => toggleStatus(item)}
+                                    disabled={isToggling}
+                                    className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
+                                      item.status === 'ACTIVE' 
+                                        ? (isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50') 
+                                        : (isDarkMode ? 'text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10' : 'text-slate-500 hover:text-emerald-500 hover:bg-emerald-50')
+                                    }`}
+                                    title={item.status === 'ACTIVE' ? 'Disable Asset' : 'Enable Asset'}
+                                  >
+                                    {isToggling ? <Loader2 size={18} className="animate-spin" /> : item.status === 'ACTIVE' ? <Ban size={18} className="group-hover/btn:scale-110 transition-transform" /> : <CheckCircle2 size={18} className="group-hover/btn:scale-110 transition-transform" />}
+                                  </button>
+                                  <button 
+                                    onClick={() => {
+                                      if (isDisabled) return;
+                                      setEditingItem(item);
+                                      setIsAddEquipmentModalOpen(true);
+                                    }}
+                                    disabled={isDisabled}
+                                    className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
+                                      isDisabled 
+                                        ? (isDarkMode ? 'text-white/5 cursor-not-allowed' : 'text-slate-200 cursor-not-allowed') 
+                                        : (isDarkMode ? 'text-slate-400 hover:text-[#2563EB] hover:bg-[#2563EB]/10' : 'text-slate-500 hover:text-[#2563EB] hover:bg-[#EFF6FF]')
+                                    }`}
+                                    title={isDisabled ? "Cannot edit disabled item" : "Edit"}
+                                  >
+                                    <Edit3 size={18} className={isDisabled ? '' : "group-hover/btn:scale-110 transition-transform"} />
+                                  </button>
+                                  <button 
+                                    onClick={() => { setItemToDelete(item); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
+                                    className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
+                                      isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50'
+                                    }`}
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={18} className="group-hover/btn:scale-110 transition-transform" />
+                                  </button>
+                                </>
+                              )}
                             </>
-                          )}
-                          {activeTab === 'equipment' && (
+                          ) : (
                             <>
-                              <button 
-                                onClick={() => toggleStatus(item)}
-                                disabled={isToggling}
-                                className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
-                                  item.status === 'ACTIVE' 
-                                    ? (isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50') 
-                                    : (isDarkMode ? 'text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10' : 'text-slate-500 hover:text-emerald-500 hover:bg-emerald-50')
-                                }`}
-                                title={item.status === 'ACTIVE' ? 'Disable Asset' : 'Enable Asset'}
-                              >
-                                {isToggling ? <Loader2 size={18} className="animate-spin" /> : item.status === 'ACTIVE' ? <Ban size={18} className="group-hover/btn:scale-110 transition-transform" /> : <CheckCircle2 size={18} className="group-hover/btn:scale-110 transition-transform" />}
-                              </button>
-                              <button 
-                                onClick={() => {
-                                  if (isDisabled) return;
-                                  setEditingItem(item);
-                                  setIsAddEquipmentModalOpen(true);
-                                }}
-                                disabled={isDisabled}
-                                className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
-                                  isDisabled 
-                                    ? (isDarkMode ? 'text-white/5 cursor-not-allowed' : 'text-slate-200 cursor-not-allowed') 
-                                    : (isDarkMode ? 'text-slate-400 hover:text-[#2563EB] hover:bg-[#2563EB]/10' : 'text-slate-500 hover:text-[#2563EB] hover:bg-[#EFF6FF]')
-                                }`}
-                                title={isDisabled ? "Cannot edit disabled item" : "Edit"}
-                              >
-                                <Edit3 size={18} className={isDisabled ? '' : "group-hover/btn:scale-110 transition-transform"} />
-                              </button>
-                              <button 
-                                onClick={() => { setItemToDelete(item); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
-                                className={`p-2 rounded-lg transition-all active:scale-95 group/btn ${
-                                  isDarkMode ? 'text-slate-400 hover:text-red-500 hover:bg-red-500/10' : 'text-slate-500 hover:text-red-500 hover:bg-red-50'
-                                }`}
-                                title="Delete"
-                              >
-                                <Trash2 size={18} className="group-hover/btn:scale-110 transition-transform" />
-                              </button>
+                              {activeTab === 'bundle' && (
+                                <button 
+                                  onClick={() => {
+                                    setEditingItem(item);
+                                    setIsAddBundleModalOpen(true);
+                                  }}
+                                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95 group/btn ${
+                                    isDarkMode ? 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                                  }`}
+                                >
+                                  <Eye size={14} className="group-hover/btn:scale-110 transition-transform" />
+                                  <span>View List</span>
+                                </button>
+                              )}
+                              {activeTab === 'equipment' && (
+                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 opacity-50">View Only</span>
+                              )}
                             </>
                           )}
                         </div>

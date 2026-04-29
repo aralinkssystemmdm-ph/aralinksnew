@@ -24,7 +24,7 @@ const ArchivedItems: React.FC<ArchivedItemsProps> = ({ isDarkMode = false, onRef
   const [showScrollTop, setShowScrollTop] = useState(false);
   const userRole = localStorage.getItem('aralinks_role') || 'Staff';
   const currentUser = localStorage.getItem('aralinks_user');
-  const isAdmin = userRole.toLowerCase() === 'admin';
+  const isAdmin = userRole === 'Admin' || userRole === 'SUPERADMIN';
   const [viewMode, setViewMode] = useState<'my' | 'all'>(isAdmin ? 'all' : 'my');
   const [viewedBundle, setViewedBundle] = useState<any | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -442,22 +442,24 @@ const ArchivedItems: React.FC<ArchivedItemsProps> = ({ isDarkMode = false, onRef
                               <Eye size={16} />
                             </button>
                           )}
-                          <button
-                            onClick={() => handleRestore(activeTab === 'equipment' ? (item.item_code || item.code) : item.id, activeTab)}
-                            disabled={processingId === (activeTab === 'equipment' ? (item.item_code || item.code) : item.id)}
-                            className={`p-2 rounded-xl transition-all shadow-sm ${
-                              isDarkMode 
-                                ? 'bg-slate-800 text-slate-400 hover:text-[#2563EB] hover:bg-[#2563EB]/10' 
-                                : 'bg-slate-50 text-slate-400 hover:text-[#2563EB] hover:bg-[#EFF6FF]'
-                            }`}
-                            title="Restore"
-                          >
-                            {processingId === (activeTab === 'equipment' ? (item.item_code || item.code) : item.id) ? (
-                              <Loader2 size={16} className="animate-spin" />
-                            ) : (
-                              <RotateCcw size={16} />
-                            )}
-                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => handleRestore(activeTab === 'equipment' ? (item.item_code || item.code) : item.id, activeTab)}
+                              disabled={processingId === (activeTab === 'equipment' ? (item.item_code || item.code) : item.id)}
+                              className={`p-2 rounded-xl transition-all shadow-sm ${
+                                isDarkMode 
+                                  ? 'bg-slate-800 text-slate-400 hover:text-[#2563EB] hover:bg-[#2563EB]/10' 
+                                  : 'bg-slate-50 text-slate-400 hover:text-[#2563EB] hover:bg-[#EFF6FF]'
+                              }`}
+                              title="Restore"
+                            >
+                              {processingId === (activeTab === 'equipment' ? (item.item_code || item.code) : item.id) ? (
+                                <Loader2 size={16} className="animate-spin" />
+                              ) : (
+                                <RotateCcw size={16} />
+                              )}
+                            </button>
+                          )}
                           {isAdmin && (
                             <button
                               onClick={() => {

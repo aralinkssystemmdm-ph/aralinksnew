@@ -17,9 +17,10 @@ interface SchoolRecord {
 
 interface SchoolsProps {
   isDarkMode?: boolean;
+  userRole?: string | null;
 }
 
-const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false }) => {
+const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff' }) => {
   const { showSuccess, showError, showDelete } = useNotification();
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -414,48 +415,50 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false }) => {
         </div>
         
         <div className="flex items-center w-full lg:w-auto gap-3">
-          <button 
-            onClick={() => {
-              setIsSelectionMode(!isSelectionMode);
-              if (isSelectionMode) setSelectedIds(new Set());
-            }}
-            className={`w-full lg:w-fit px-4 py-2 rounded-full text-sm font-bold border transition-all active:scale-95 flex items-center justify-center gap-2 ${
-              isSelectionMode 
-                ? 'text-white' 
-                : (isDarkMode 
-                    ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:border-slate-600' 
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 shadow-sm')
-            }`}
-            style={isSelectionMode ? { backgroundColor: 'var(--brand-accent)', borderColor: 'var(--brand-accent)', boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)' } : {}}
-          >
-            <CheckSquare size={16} className={isSelectionMode ? 'animate-pulse' : ''} />
-            <span>{isSelectionMode ? 'Cancel Selection' : 'Select'}</span>
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              onClick={() => {
+                setIsSelectionMode(!isSelectionMode);
+                if (isSelectionMode) setSelectedIds(new Set());
+              }}
+              className={`w-full lg:w-fit px-4 py-2 rounded-full text-sm font-bold border transition-all active:scale-95 flex items-center justify-center gap-2 ${
+                isSelectionMode 
+                  ? 'text-white' 
+                  : (isDarkMode 
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:border-slate-600' 
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 shadow-sm')
+              }`}
+              style={isSelectionMode ? { backgroundColor: 'var(--brand-accent)', borderColor: 'var(--brand-accent)', boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)' } : {}}
+            >
+              <CheckSquare size={16} className={isSelectionMode ? 'animate-pulse' : ''} />
+              <span>{isSelectionMode ? 'Cancel Selection' : 'Select'}</span>
+            </button>
+          )}
 
-
-
-          <button 
-            disabled={!isSupabaseConfigured || isAdding}
-            onClick={() => { 
-              setIsAdding(true); 
-              setEditingSchool(null); 
-              setNewSchoolName(''); 
-              setNewLocation(''); 
-              setNewCustomerCode('');
-              setIsBuffer(false);
-              setActiveTab('manual'); 
-              if (formRef.current) {
-                formRef.current.scrollIntoView({ behavior: 'smooth' });
-              }
-            }} 
-            className="w-full lg:w-fit text-white px-6 py-3 rounded-lg font-bold uppercase tracking-wider text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
-            style={{ 
-              backgroundColor: 'var(--brand-accent)',
-              boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-            }}
-          >
-            <Plus size={18} /> Register School
-          </button>
+          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+            <button 
+              disabled={!isSupabaseConfigured || isAdding}
+              onClick={() => { 
+                setIsAdding(true); 
+                setEditingSchool(null); 
+                setNewSchoolName(''); 
+                setNewLocation(''); 
+                setNewCustomerCode('');
+                setIsBuffer(false);
+                setActiveTab('manual'); 
+                if (formRef.current) {
+                  formRef.current.scrollIntoView({ behavior: 'smooth' });
+                }
+              }} 
+              className="w-full lg:w-fit text-white px-6 py-3 rounded-lg font-bold uppercase tracking-wider text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              style={{ 
+                backgroundColor: 'var(--brand-accent)',
+                boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+              }}
+            >
+              <Plus size={18} /> Register School
+            </button>
+          )}
         </div>
       </div>
 
@@ -757,7 +760,7 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false }) => {
                           : 'border-l-transparent'
                       }`}
                     >
-                      {isSelectionMode && (
+                      {isSelectionMode && (userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
                         <td className="px-4 py-3 md:py-4">
                           <button 
                             onClick={() => toggleSelection(school.id)}
@@ -819,32 +822,38 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false }) => {
                       </td>
                       <td className="px-4 py-3 md:py-4">
                         <div className="flex items-center justify-center gap-2 md:gap-3">
-                          <button 
-                            onClick={() => {
-                              setEditingSchool(school);
-                              setNewSchoolName(school.name);
-                              setNewLocation(school.location || '');
-                              setNewCustomerCode(school.customer_code || '');
-                              setIsBuffer(school.is_buffer);
-                              setIsAdding(false);
-                              formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }}
-                            className={`p-2 md:p-2.5 rounded-lg md:rounded-xl transition-all active:scale-95 group/btn ${
-                              isDarkMode ? 'text-slate-500 hover:text-[#3B82F6] hover:bg-[#3B82F6]/10' : 'text-slate-300 hover:text-[#2563EB] hover:bg-[#EFF6FF]'
-                            }`}
-                            title="Edit Details"
-                          >
-                            <Edit3 size={16} md:size={18} className="group-hover/btn:scale-110 transition-transform" />
-                          </button>
-                          <button 
-                            onClick={() => { setSchoolToDelete(school); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
-                            className={`p-2 md:p-2.5 rounded-lg md:rounded-xl transition-all active:scale-95 group/btn ${
-                              isDarkMode ? 'text-slate-500 hover:text-red-400 hover:bg-red-400/10' : 'text-slate-300 hover:text-red-500 hover:bg-red-50'
-                            }`}
-                            title="Remove Partner"
-                          >
-                            <Trash2 size={16} md:size={18} className="group-hover/btn:scale-110 transition-transform" />
-                          </button>
+                          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
+                            <>
+                              <button 
+                                onClick={() => {
+                                  setEditingSchool(school);
+                                  setNewSchoolName(school.name);
+                                  setNewLocation(school.location || '');
+                                  setNewCustomerCode(school.customer_code || '');
+                                  setIsBuffer(school.is_buffer);
+                                  setIsAdding(false);
+                                  formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }}
+                                className={`p-2 md:p-2.5 rounded-lg md:rounded-xl transition-all active:scale-95 group/btn ${
+                                  isDarkMode ? 'text-slate-500 hover:text-[#3B82F6] hover:bg-[#3B82F6]/10' : 'text-slate-300 hover:text-[#2563EB] hover:bg-[#EFF6FF]'
+                                }`}
+                                title="Edit Details"
+                              >
+                                <Edit3 size={16} md:size={18} className="group-hover/btn:scale-110 transition-transform" />
+                              </button>
+                              <button 
+                                onClick={() => { setSchoolToDelete(school); setIsBulkDeleting(false); setIsDeleteModalOpen(true); }}
+                                className={`p-2 md:p-2.5 rounded-lg md:rounded-xl transition-all active:scale-95 group/btn ${
+                                  isDarkMode ? 'text-slate-500 hover:text-red-400 hover:bg-red-400/10' : 'text-slate-300 hover:text-red-500 hover:bg-red-50'
+                                }`}
+                                title="Remove Partner"
+                              >
+                                <Trash2 size={16} md:size={18} className="group-hover/btn:scale-110 transition-transform" />
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 opacity-50">View Only</span>
+                          )}
                         </div>
                       </td>
                     </tr>

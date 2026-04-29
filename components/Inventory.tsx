@@ -72,13 +72,15 @@ interface InventoryProps {
   initialView?: 'list' | 'transfer';
   autoOpenTransfer?: boolean;
   isDarkMode?: boolean;
+  userRole?: string | null;
 }
 
 const Inventory: React.FC<InventoryProps> = ({ 
   onNavigate, 
   initialView = 'list', 
   autoOpenTransfer = false, 
-  isDarkMode = false 
+  isDarkMode = false,
+  userRole = 'Staff'
 }) => {
   const [inventoryData, setInventoryData] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -580,17 +582,19 @@ const Inventory: React.FC<InventoryProps> = ({
 
         {viewMode === 'list' ? (
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <button 
-              onClick={() => setIsAddStockModalOpen(true)}
-              className="px-6 py-3 text-white rounded-lg font-bold uppercase tracking-wider text-xs shadow-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2"
-              style={{ 
-                backgroundColor: 'var(--brand-accent)',
-                boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-              }}
-            >
-              <Plus size={18} />
-              Add Initial Stock
-            </button>
+            {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+              <button 
+                onClick={() => setIsAddStockModalOpen(true)}
+                className="px-6 py-3 text-white rounded-lg font-bold uppercase tracking-wider text-xs shadow-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2"
+                style={{ 
+                  backgroundColor: 'var(--brand-accent)',
+                  boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+                }}
+              >
+                <Plus size={18} />
+                Add Initial Stock
+              </button>
+            )}
 
             <button 
               onClick={() => setViewMode('transfer')}
@@ -602,7 +606,9 @@ const Inventory: React.FC<InventoryProps> = ({
               style={{ '--hover-text': 'var(--brand-accent)' } as any}
             >
               <ArrowRightLeft size={18} style={{ color: 'var(--brand-accent)' }} />
-              <span className="hover:text-[var(--brand-accent)] transition-colors">Transfer Stocks</span>
+              <span className="hover:text-[var(--brand-accent)] transition-colors">
+                {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? 'Transfer Stocks' : 'View Transfer History'}
+              </span>
             </button>
 
             <button 
@@ -1113,11 +1119,13 @@ const Inventory: React.FC<InventoryProps> = ({
                               <Eye size={14} />
                               VIEW LIST
                             </button>
-                            <button 
-                              className={`p-2 rounded-xl transition-all bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-[#FE4E02] hover:text-white`}
-                            >
-                              <Settings2 size={16} />
-                            </button>
+                            {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+                              <button 
+                                className={`p-2 rounded-xl transition-all bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-[#FE4E02] hover:text-white`}
+                              >
+                                <Settings2 size={16} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

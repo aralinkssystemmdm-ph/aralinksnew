@@ -10,6 +10,7 @@ interface VerifiedTransferPageProps {
   initialFromLocation?: string | null;
   initialToLocation?: string | null;
   isDarkMode?: boolean;
+  userRole?: string | null;
 }
 
 interface StockCondition {
@@ -76,7 +77,8 @@ const VerifiedTransferPage: React.FC<VerifiedTransferPageProps> = ({
   onNavigate,
   initialFromLocation = null,
   initialToLocation = null,
-  isDarkMode = false
+  isDarkMode = false,
+  userRole = 'Staff'
 }) => {
   const { showSuccess, showError: showNotifyError } = useNotification();
   const [allLocations, setAllLocations] = useState<LocationItem[]>([]);
@@ -1293,14 +1295,16 @@ const VerifiedTransferPage: React.FC<VerifiedTransferPageProps> = ({
 
                       <div className="w-0.5 h-6 bg-slate-200 dark:bg-slate-800 mx-1" />
 
-                      <button 
-                        type="button"
-                        onClick={addItemRow}
-                        className="flex items-center gap-2 px-4 py-2 bg-brand-orange/10 text-brand-orange hover:bg-brand-orange hover:text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all active:scale-95 shadow-sm"
-                      >
-                        <Plus size={14} />
-                        Add Item Line
-                      </button>
+                      {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+                        <button 
+                          type="button"
+                          onClick={addItemRow}
+                          className="flex items-center gap-2 px-4 py-2 bg-brand-orange/10 text-brand-orange hover:bg-brand-orange hover:text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all active:scale-95 shadow-sm"
+                        >
+                          <Plus size={14} />
+                          Add Item Line
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1320,13 +1324,15 @@ const VerifiedTransferPage: React.FC<VerifiedTransferPageProps> = ({
                           style={{ animationDelay: `${index * 100}ms` }}
                         >
                           {/* Remove Button */}
-                          <button 
-                            type="button"
-                            onClick={() => removeItemRow(line.id)}
-                            className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-xl hover:bg-red-600 active:scale-90 z-10"
-                          >
-                            <Trash2 size={12} />
-                          </button>
+                          {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) && (
+                            <button 
+                              type="button"
+                              onClick={() => removeItemRow(line.id)}
+                              className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-xl hover:bg-red-600 active:scale-90 z-10"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
 
                           <div className="space-y-3">
                             {/* Line Header: Item Selection */}
@@ -1569,29 +1575,37 @@ const VerifiedTransferPage: React.FC<VerifiedTransferPageProps> = ({
                       isDarkMode ? 'bg-slate-800 text-slate-400 hover:bg-slate-700' : 'bg-slate-200/50 text-slate-500 hover:bg-slate-200'
                     }`}
                   >
-                    Discard Transfer
+                    { (userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? 'Discard Transfer' : 'Go Back' }
                   </button>
-                  <button 
-                    type="submit"
-                    disabled={submitting}
-                    className="flex-[2] py-2.5 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-3 group"
-                    style={{ 
-                      backgroundColor: 'var(--brand-accent)',
-                      boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
-                    }}
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 size={20} className="animate-spin" />
-                        Processing...
-                      </>
-                    ) : (
-                      <>
-                        <ArrowRightLeft size={20} className="transition-transform group-hover:rotate-180 duration-500" />
-                        Confirm Transfer
-                      </>
-                    )}
-                  </button>
+                  
+                  {(userRole === 'Admin' || userRole === 'SUPERADMIN' || !userRole) ? (
+                    <button 
+                      type="submit"
+                      disabled={submitting}
+                      className="flex-[2] py-2.5 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-3 group"
+                      style={{ 
+                        backgroundColor: 'var(--brand-accent)',
+                        boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--brand-accent), transparent 70%)'
+                      }}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 size={20} className="animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <ArrowRightLeft size={20} className="transition-transform group-hover:rotate-180 duration-500" />
+                          Confirm Transfer
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <div className="flex-[2] flex items-center justify-center gap-2 p-3 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-xl text-[10px] font-black uppercase tracking-widest border border-dashed border-slate-200 dark:border-slate-700">
+                      <AlertCircle size={16} />
+                      Read-Only Mode
+                    </div>
+                  )}
                 </div>
               </form>
             )}
