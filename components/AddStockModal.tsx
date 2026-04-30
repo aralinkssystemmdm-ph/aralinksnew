@@ -353,7 +353,7 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
           .eq('location', entry.location)
           .maybeSingle();
 
-        const generatedRef = existingStock ? `REP-${Math.floor(100000 + Math.random() * 900000)}` : `INIT-${Math.floor(100000 + Math.random() * 900000)}`;
+        const generatedRef = `INIT-${Math.floor(100000 + Math.random() * 900000)}`;
 
         // 2. Record Transaction
         const { error: txError } = await supabase
@@ -362,10 +362,10 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
             item_code: selectedItem.item_code,
             to_location: entry.location,
             quantity: entry.totalQty,
-            transaction_type: existingStock ? 'Replenishment' : 'Initial',
+            transaction_type: 'Initial',
             reference_id: generatedRef,
             created_by: currentUser,
-            reason: existingStock ? 'Manual Setup - Stock Addition' : 'Manual Setup - Initial Inventory'
+            reason: entry.remarks || (existingStock ? 'Manual Setup - Stock Addition' : 'Manual Setup - Initial Inventory')
           }]);
 
         if (txError) throw txError;
@@ -493,7 +493,7 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
               <Plus size={24} style={{ color: 'var(--brand-accent)' }} />
             </div>
             <div>
-              <h3 className={`text-2xl font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>Stock Entry & Replenishment</h3>
+              <h3 className={`text-2xl font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>Stock Entry & Initialization</h3>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Manual Inventory Setup</p>
             </div>
           </div>

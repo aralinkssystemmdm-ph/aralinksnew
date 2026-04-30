@@ -158,7 +158,7 @@ const AddEquipmentModal: React.FC<AddEquipmentModalProps> = ({ isOpen, onClose, 
         serializedIdx = headers.findIndex(h => h.includes('SERIAL'));
       }
 
-      const uomIdx = headers.findIndex(h => h === 'UOM' || h.includes('UNIT OF MEASURE'));
+      const uomIdx = headers.findIndex(h => h === 'UOM' || h.includes('UNIT OF MEASURE') || h.includes('UOM'));
       const criticalIdx = headers.findIndex(h => h.includes('CRITICAL'));
       
       if (codeIdx === -1 || descIdx === -1 || serializedIdx === -1) {
@@ -220,7 +220,7 @@ const AddEquipmentModal: React.FC<AddEquipmentModalProps> = ({ isOpen, onClose, 
   };
 
   const downloadTemplate = () => {
-    const csvContent = "CODE,Item Description,Serialized (YES/NO),UOM,Critical Level\n";
+    const csvContent = "CODE,Item Description,Serialized (YES/NO),UOM (SET/PC/S/KIT/LOT/BOX/ES),Critical Level\n";
     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

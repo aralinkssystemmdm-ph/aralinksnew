@@ -35,6 +35,7 @@ import { toTitleCase } from '../lib/utils';
 import PageHeader from './PageHeader';
 import AddStockModal from './AddStockModal';
 import InventoryDetailsModal from './InventoryDetailsModal';
+import SerialNumbersViewModal from './SerialNumbersViewModal';
 import StockTransferModal from './StockTransferModal';
 import StockAdjustmentModal from './StockAdjustmentModal';
 import ProcessTransferModal from './ProcessTransferModal';
@@ -45,6 +46,7 @@ interface InventoryItem {
   total_quantity: number;
   critical_level: number;
   status: 'Available' | 'Critical';
+  is_serialized?: boolean;
 }
 
 interface LocationStock {
@@ -86,6 +88,9 @@ const Inventory: React.FC<InventoryProps> = ({
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [transferCurrentPage, setTransferCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
   // Modal states
@@ -100,6 +105,7 @@ const Inventory: React.FC<InventoryProps> = ({
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isSerialViewModalOpen, setIsSerialViewModalOpen] = useState(false);
   const [historyLogs, setHistoryLogs] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [selectedReqNo, setSelectedReqNo] = useState<string | null>(null);
@@ -126,6 +132,14 @@ const Inventory: React.FC<InventoryProps> = ({
       setIsTransferModalOpen(true);
     }
   }, [initialView, autoOpenTransfer]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  useEffect(() => {
+    setTransferCurrentPage(1);
+  }, [viewMode]);
 
   const fetchHistoryLogs = useCallback(async (reqNo: string) => {
     if (!isSupabaseConfigured) return;
@@ -168,6 +182,10 @@ const Inventory: React.FC<InventoryProps> = ({
     if (showLoading) setLoading(true);
 
     try {
+      const { data: equipData, error: equipError } = await supabase
+        .from('equipment')
+        .select('item_code, is_serialized');
+
       const { data, error } = await supabase
         .from('view_inventory_summary')
         .select('*')
@@ -175,11 +193,15 @@ const Inventory: React.FC<InventoryProps> = ({
 
       if (error) throw error;
       if (data) {
-        // Map data to calculate status dynamically based on critical_level
-        const mappedData = data.map((item: any) => ({
-          ...item,
-          status: item.total_quantity <= (item.critical_level || 0) ? 'Critical' : 'Available'
-        }));
+        // Map data to calculate status dynamically based on critical_level and add is_serialized
+        const mappedData = data.map((item: any) => {
+          const equip = equipData?.find(e => e.item_code === item.item_code);
+          return {
+            ...item,
+            status: item.total_quantity <= (item.critical_level || 0) ? 'Critical' : 'Available',
+            is_serialized: equip?.is_serialized || false
+          };
+        });
         setInventoryData(mappedData);
       }
     } catch (err) {
@@ -347,11 +369,25 @@ const Inventory: React.FC<InventoryProps> = ({
     });
   }, [inventoryData, searchQuery, statusFilter]);
 
+  const paginatedData = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredData, currentPage]);
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+
+  const paginatedTransfers = useMemo(() => {
+    const startIndex = (transferCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredTransfers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredTransfers, transferCurrentPage]);
+
+  const transferTotalPages = Math.ceil(filteredTransfers.length / ITEMS_PER_PAGE);
+
   const exportToExcel = async () => {
     if (filteredData.length === 0) return;
 
     // Fetch all location stocks for breakdown and equipment/transaction info
-    let locationBreakdownMap: { [key: string]: { [loc: string]: number } } = {};
+    let locationBreakdownMap: { [key: string]: { [loc: string]: { brand_new: number, used: number, defective: number, disposal: number } } } = {};
     let serializedMap: { [key: string]: boolean } = {};
     let uomMap: { [key: string]: string } = {};
     let updatedAtMap: { [key: string]: string } = {};
@@ -364,7 +400,7 @@ const Inventory: React.FC<InventoryProps> = ({
       const [locResponse, equipResponse, txResponse] = await Promise.all([
         supabase
           .from('item_location_stocks')
-          .select('item_code, location, quantity')
+          .select('item_code, location, quantity, brand_new_qty, used_qty, defective_qty, disposal_qty')
           .in('item_code', itemCodes),
         supabase
           .from('equipment')
@@ -383,7 +419,12 @@ const Inventory: React.FC<InventoryProps> = ({
             locationBreakdownMap[row.item_code] = {};
           }
           const locName = row.location.trim();
-          locationBreakdownMap[row.item_code][locName] = (locationBreakdownMap[row.item_code][locName] || 0) + row.quantity;
+          locationBreakdownMap[row.item_code][locName] = {
+            brand_new: row.brand_new_qty || 0,
+            used: row.used_qty || 0,
+            defective: row.defective_qty || 0,
+            disposal: row.disposal_qty || 0
+          };
         });
       }
 
@@ -413,15 +454,22 @@ const Inventory: React.FC<InventoryProps> = ({
       "Item Description", 
       "UOM",
       "Total Qty", 
-      "Critical Level",
-      "Status",
-      "Serialized",
-      "IT Basement",
-      "Areys Warehouse",
-      "Project 6 Warehouse",
-      "Silang Warehouse",
-      "Last Updated",
-      "Updated By"
+      "IT Basement - Brand New",
+      "IT Basement - Used",
+      "IT Basement - Defective",
+      "IT Basement - Disposal",
+      "Areys Warehouse - Brand New",
+      "Areys Warehouse - Used",
+      "Areys Warehouse - Defective",
+      "Areys Warehouse - Disposal",
+      "Project 6 Warehouse - Brand New",
+      "Project 6 Warehouse - Used",
+      "Project 6 Warehouse - Defective",
+      "Project 6 Warehouse - Disposal",
+      "Silang Warehouse - Brand New",
+      "Silang Warehouse - Used",
+      "Silang Warehouse - Defective",
+      "Silang Warehouse - Disposal"
     ];
 
     // Create workbook and worksheet
@@ -451,44 +499,45 @@ const Inventory: React.FC<InventoryProps> = ({
     filteredData.forEach(item => {
       const itemCode = item.item_code || 'N/A';
       const itemLocs = locationBreakdownMap[itemCode] || {};
-      const lastUpdateTimestamp = updatedAtMap[itemCode] || equipmentCreatedAtMap[itemCode];
-      const status = item.status === 'Critical' ? 'Critical' : 'Available';
       
+      const itBasement = itemLocs["IT Basement"] || { brand_new: 0, used: 0, defective: 0, disposal: 0 };
+      const areysWarehouse = itemLocs["Areys Warehouse"] || { brand_new: 0, used: 0, defective: 0, disposal: 0 };
+      const project6Warehouse = itemLocs["Project 6 Warehouse"] || { brand_new: 0, used: 0, defective: 0, disposal: 0 };
+      const silangWarehouse = itemLocs["Silang Warehouse"] || { brand_new: 0, used: 0, defective: 0, disposal: 0 };
+
       const rowData = [
         itemCode,
         item.item_name || 'N/A',
         uomMap[itemCode] || 'N/A',
         item.total_quantity || 0,
-        item.critical_level || 0,
-        status,
-        serializedMap[itemCode] ? 'Yes' : 'No',
-        itemLocs["IT Basement"] || 0,
-        itemLocs["Areys Warehouse"] || 0,
-        itemLocs["Project 6 Warehouse"] || 0,
-        itemLocs["Silang Warehouse"] || 0,
-        lastUpdateTimestamp ? new Date(lastUpdateTimestamp).toLocaleDateString() : 'N/A',
-        updatedByMap[itemCode] || 'System'
+        itBasement.brand_new,
+        itBasement.used,
+        itBasement.defective,
+        itBasement.disposal,
+        areysWarehouse.brand_new,
+        areysWarehouse.used,
+        areysWarehouse.defective,
+        areysWarehouse.disposal,
+        project6Warehouse.brand_new,
+        project6Warehouse.used,
+        project6Warehouse.defective,
+        project6Warehouse.disposal,
+        silangWarehouse.brand_new,
+        silangWarehouse.used,
+        silangWarehouse.defective,
+        silangWarehouse.disposal
       ];
 
       const row = worksheet.addRow(rowData);
       
       // Style cells and add borders (the "boxes")
-      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      row.eachCell({ includeEmpty: true }, (cell) => {
         cell.border = {
           top: { style: 'thin' },
           left: { style: 'thin' },
           bottom: { style: 'thin' },
           right: { style: 'thin' }
         };
-
-        // Color Status column
-        if (headers[colNumber - 1] === 'Status') {
-          if (cell.value === 'Critical') {
-            cell.font = { color: { argb: 'FFEF4444' }, bold: true };
-          } else {
-            cell.font = { color: { argb: 'FF10B981' }, bold: true };
-          }
-        }
       });
     });
 
@@ -748,7 +797,7 @@ const Inventory: React.FC<InventoryProps> = ({
                 </tr>
               </thead>
               <tbody className={`divide-y ${isDarkMode ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                {filteredData.map((item, i) => {
+                {paginatedData.map((item, i) => {
                   const badge = getStatusBadge(item.status);
                   const isCritical = item.status === 'Critical';
                   
@@ -855,6 +904,23 @@ const Inventory: React.FC<InventoryProps> = ({
                                     <History size={14} className="group-hover:scale-110 transition-transform" />
                                     TRANSACTION HISTORY
                                   </button>
+
+                                   {item.is_serialized && (
+                                    <button 
+                                      onClick={() => {
+                                        setSelectedItem(item);
+                                        setIsSerialViewModalOpen(true);
+                                        setActiveActionMenu(null);
+                                        setMenuPosition(null);
+                                      }}
+                                      className={`w-full text-left px-5 py-3 text-[10px] font-bold tracking-widest transition-all flex items-center gap-3 group ${
+                                        isDarkMode ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-orange'
+                                      }`}
+                                    >
+                                      <Eye size={14} className="group-hover:scale-110 transition-transform" />
+                                      VIEW
+                                    </button>
+                                  )}
                                 </div>
                               </>,
                               document.body
@@ -877,6 +943,63 @@ const Inventory: React.FC<InventoryProps> = ({
           </div>
         )}
       </div>
+
+      {/* Pagination - Inventory List */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2 py-4 mb-2">
+          <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+            Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredData.length)} of {filteredData.length} records
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(prev => prev - 1)}
+              className={`p-2 rounded-lg border transition-all ${
+                currentPage === 1 
+                  ? 'opacity-30 cursor-not-allowed' 
+                  : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+              }`}
+            >
+              <ChevronDown size={18} className="rotate-90" />
+            </button>
+            <div className="flex items-center gap-1">
+              {[...Array(totalPages)].map((_, i) => {
+                const pageNum = i + 1;
+                if (pageNum === 1 || pageNum === totalPages || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                        currentPage === pageNum
+                          ? 'text-white'
+                          : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50')
+                      }`}
+                      style={currentPage === pageNum ? { backgroundColor: 'var(--brand-accent)' } : {}}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                } else if ((pageNum === 2 && currentPage > 3) || (pageNum === totalPages - 1 && currentPage < totalPages - 2)) {
+                  return <span key={pageNum} className="text-slate-400">...</span>;
+                }
+                return null;
+              })}
+            </div>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(prev => prev + 1)}
+              className={`p-2 rounded-lg border transition-all ${
+                currentPage === totalPages 
+                  ? 'opacity-30 cursor-not-allowed' 
+                  : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+              }`}
+            >
+              <ChevronDown size={18} className="-rotate-90" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Location Breakdown Modal */}
       {isLocationModalOpen && selectedItem && (
@@ -1022,6 +1145,13 @@ const Inventory: React.FC<InventoryProps> = ({
             onClose={() => setIsDetailsModalOpen(false)}
             item={selectedItem}
             isDarkMode={isDarkMode}
+            userRole={userRole}
+          />
+          <SerialNumbersViewModal
+            isOpen={isSerialViewModalOpen}
+            onClose={() => setIsSerialViewModalOpen(false)}
+            item={selectedItem}
+            isDarkMode={isDarkMode}
           />
           <StockTransferModal 
             isOpen={isTransferModalOpen}
@@ -1079,8 +1209,8 @@ const Inventory: React.FC<InventoryProps> = ({
                     </div>
                   </td>
                 </tr>
-              ) : filteredTransfers.length > 0 ? (
-                filteredTransfers.map((req) => (
+              ) : paginatedTransfers.length > 0 ? (
+                paginatedTransfers.map((req) => (
                   <tr key={req.id} className={`group hover:bg-brand-orange/5 transition-all ${
                     isDarkMode ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'
                   }`}>
@@ -1143,6 +1273,63 @@ const Inventory: React.FC<InventoryProps> = ({
             </tbody>
           </table>
         </div>
+        
+        {/* Pagination - Transfer History */}
+        {transferTotalPages > 1 && !loadingTransfers && (
+          <div className="flex items-center justify-between px-2 py-4 mt-4">
+            <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+              Showing {((transferCurrentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(transferCurrentPage * ITEMS_PER_PAGE, filteredTransfers.length)} of {filteredTransfers.length} records
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                disabled={transferCurrentPage === 1}
+                onClick={() => setTransferCurrentPage(prev => prev - 1)}
+                className={`p-2 rounded-lg border transition-all ${
+                  transferCurrentPage === 1 
+                    ? 'opacity-30 cursor-not-allowed' 
+                    : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <ChevronDown size={18} className="rotate-90" />
+              </button>
+              <div className="flex items-center gap-1">
+                {[...Array(transferTotalPages)].map((_, i) => {
+                  const pageNum = i + 1;
+                  if (pageNum === 1 || pageNum === transferTotalPages || (pageNum >= transferCurrentPage - 1 && pageNum <= transferCurrentPage + 1)) {
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setTransferCurrentPage(pageNum)}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                          transferCurrentPage === pageNum
+                            ? 'text-white'
+                            : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50')
+                        }`}
+                        style={transferCurrentPage === pageNum ? { backgroundColor: 'var(--brand-accent)' } : {}}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  } else if ((pageNum === 2 && transferCurrentPage > 3) || (pageNum === transferTotalPages - 1 && transferCurrentPage < transferTotalPages - 2)) {
+                    return <span key={pageNum} className="text-slate-400">...</span>;
+                  }
+                  return null;
+                })}
+              </div>
+              <button
+                disabled={transferCurrentPage === transferTotalPages}
+                onClick={() => setTransferCurrentPage(prev => prev + 1)}
+                className={`p-2 rounded-lg border transition-all ${
+                  transferCurrentPage === transferTotalPages 
+                    ? 'opacity-30 cursor-not-allowed' 
+                    : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <ChevronDown size={18} className="-rotate-90" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )}

@@ -33,6 +33,8 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff
   const [isBuffer, setIsBuffer] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
   const [showScrollTop, setShowScrollTop] = useState(false);
   
   // Delete Modal States
@@ -91,6 +93,10 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff
       };
     }
   }, [fetchSchools]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -375,6 +381,13 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff
       return matchesSearch;
     });
   }, [schools, searchQuery]);
+
+  const paginatedSchools = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredSchools.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredSchools, currentPage]);
+
+  const totalPages = Math.ceil(filteredSchools.length / ITEMS_PER_PAGE);
 
   const stats = useMemo(() => {
     const total = schools.length;
@@ -746,7 +759,7 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff
                 </tr>
               </thead>
               <tbody className={`divide-y ${isDarkMode ? 'divide-slate-700' : 'divide-slate-50'}`}>
-                {filteredSchools.map((school, i) => {
+                {paginatedSchools.map((school, i) => {
                   const isSelected = selectedIds.has(school.id);
                   const isBufferActual = school.is_buffer === true || String(school.is_buffer) === 'true';
 
@@ -871,6 +884,72 @@ const Schools: React.FC<SchoolsProps> = ({ isDarkMode = false, userRole = 'Staff
           </div>
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2 py-4 mb-10">
+          <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+            Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredSchools.length)} of {filteredSchools.length} records
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => {
+                setCurrentPage(prev => prev - 1);
+                containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`p-2 rounded-lg border transition-all ${
+                currentPage === 1 
+                  ? 'opacity-30 cursor-not-allowed' 
+                  : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+              }`}
+            >
+              <ChevronDown size={18} className="rotate-90" />
+            </button>
+            <div className="flex items-center gap-1">
+              {[...Array(totalPages)].map((_, i) => {
+                const pageNum = i + 1;
+                if (pageNum === 1 || pageNum === totalPages || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => {
+                        setCurrentPage(pageNum);
+                        containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                        currentPage === pageNum
+                          ? 'text-white'
+                          : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50')
+                      }`}
+                      style={currentPage === pageNum ? { backgroundColor: 'var(--brand-accent)' } : {}}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                } else if ((pageNum === 2 && currentPage > 3) || (pageNum === totalPages - 1 && currentPage < totalPages - 2)) {
+                  return <span key={pageNum} className="text-slate-400">...</span>;
+                }
+                return null;
+              })}
+            </div>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => {
+                setCurrentPage(prev => prev + 1);
+                containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`p-2 rounded-lg border transition-all ${
+                currentPage === totalPages 
+                  ? 'opacity-30 cursor-not-allowed' 
+                  : (isDarkMode ? 'border-slate-800 text-white hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50')
+              }`}
+            >
+              <ChevronDown size={18} className="-rotate-90" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* FLOATING ACTION BAR FOR SCHOOLS */}
       {isSelectionMode && selectedIds.size > 0 && (
