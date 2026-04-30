@@ -84,6 +84,65 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
   
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const locationDropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const [duplicateSerials, setDuplicateSerials] = useState<string[]>([]);
+  const [dbDuplicates, setDbDuplicates] = useState<string[]>([]);
+
+  // Real-time duplicate check with debouncing
+  useEffect(() => {
+    const isSerialized = selectedItem && (
+      selectedItem.is_serialized === true || 
+      selectedItem.is_serialized === 'YES' || 
+      String(selectedItem.is_serialized).toUpperCase() === 'TRUE'
+    );
+
+    if (!isSerialized) {
+      setDuplicateSerials([]);
+      setDbDuplicates([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      const allSerials: string[] = [];
+      locationEntries.forEach(entry => {
+        (['brand_new', 'used', 'defective', 'disposal'] as const).forEach(condition => {
+          entry.serials[condition].forEach(sn => {
+            const trimmed = sn.trim();
+            if (trimmed) allSerials.push(trimmed);
+          });
+        });
+      });
+
+      if (allSerials.length === 0) {
+        setDuplicateSerials([]);
+        setDbDuplicates([]);
+        return;
+      }
+
+      // 1. Check for local duplicates within the current entry itself
+      const localDupes = allSerials.filter((item, index) => allSerials.indexOf(item) !== index);
+      setDuplicateSerials([...new Set(localDupes)]);
+
+      // 2. Check against database
+      try {
+        const { data: existingSerials, error: snCheckError } = await supabase
+          .from('item_serials')
+          .select('serial_number')
+          .in('serial_number', allSerials);
+
+        if (snCheckError) throw snCheckError;
+
+        if (existingSerials) {
+          setDbDuplicates(existingSerials.map(s => s.serial_number));
+        } else {
+          setDbDuplicates([]);
+        }
+      } catch (err) {
+        console.error('Error checking serials:', err);
+      }
+    }, 600); // 600ms debounce
+
+    return () => clearTimeout(timer);
+  }, [locationEntries, selectedItem]);
 
   useEffect(() => {
     if (isOpen) {
@@ -328,6 +387,43 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
     setSubmitting(true);
 
     try {
+      // Duplicate Serial Check
+      if (isSerialized) {
+        const allNewSerials: string[] = [];
+        processedLocations.forEach(p => {
+          (['brand_new', 'used', 'defective', 'disposal'] as const).forEach(condition => {
+            p.serials[condition].forEach(sn => {
+              if (sn.trim()) allNewSerials.push(sn.trim());
+            });
+          });
+        });
+
+        if (allNewSerials.length > 0) {
+          // Check for duplicates within the current entry itself
+          const localDuplicates = allNewSerials.filter((item, index) => allNewSerials.indexOf(item) !== index);
+          if (localDuplicates.length > 0) {
+            setError(`Duplicate serial numbers found in your entry: ${[...new Set(localDuplicates)].join(', ')}`);
+            setSubmitting(false);
+            return;
+          }
+
+          // Check against database
+          const { data: existingSerials, error: snCheckError } = await supabase
+            .from('item_serials')
+            .select('serial_number')
+            .in('serial_number', allNewSerials);
+
+          if (snCheckError) throw snCheckError;
+
+          if (existingSerials && existingSerials.length > 0) {
+            const conflictList = existingSerials.map(s => s.serial_number).join(', ');
+            setError(`The following serial numbers already exist in the system: ${conflictList}. Please remove or correct them before proceeding.`);
+            setSubmitting(false);
+            return;
+          }
+        }
+      }
+
       // Build the requested payload structure
       const payload = {
         item_id: selectedItem.item_code,
@@ -749,7 +845,9 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
                                         onChange={(e) => handleSerialChange(entry.id, cond, i, e.target.value)}
                                         onPaste={(e) => handleSerialPaste(entry.id, cond, i, e)}
                                         className={`w-full px-4 py-2 rounded-lg border text-xs font-mono font-bold outline-none transition-all ${
-                                          isDarkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-amber-500' : 'bg-white border-slate-200 text-slate-700 focus:border-amber-500'
+                                          isDarkMode 
+                                            ? `bg-slate-900 ${duplicateSerials.includes(entry.serials[cond][i]?.trim()) || dbDuplicates.includes(entry.serials[cond][i]?.trim()) ? 'border-red-500 text-red-500 focus:ring-1 focus:ring-red-500' : 'border-slate-700 text-white focus:border-amber-500'}` 
+                                            : `bg-white ${duplicateSerials.includes(entry.serials[cond][i]?.trim()) || dbDuplicates.includes(entry.serials[cond][i]?.trim()) ? 'border-red-500 text-red-500 focus:ring-1 focus:ring-red-500' : 'border-slate-200 text-slate-700 focus:border-amber-500'}`
                                         }`}
                                       />
                                     ))}
@@ -789,10 +887,22 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
 
         {/* Footer */}
         <div className={`p-8 pt-4 space-y-4 border-t ${isDarkMode ? 'border-slate-800' : 'border-slate-50'}`}>
-          {error && (
-            <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-2xl text-red-500 animate-in fade-in slide-in-from-bottom-2">
-              <AlertCircle size={18} className="shrink-0" />
-              <p className="text-xs font-bold tracking-tight">{error}</p>
+          {(error || duplicateSerials.length > 0 || dbDuplicates.length > 0) && (
+            <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-2xl text-red-600 dark:text-red-400 animate-in fade-in slide-in-from-bottom-2">
+              <AlertCircle size={18} className="shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                {error && <p className="text-xs font-bold tracking-tight">{error}</p>}
+                {duplicateSerials.length > 0 && (
+                  <p className="text-[11px] font-bold">
+                    Duplicate serial numbers found in your entry: <span className="font-black underline">{duplicateSerials.join(', ')}</span>
+                  </p>
+                )}
+                {dbDuplicates.length > 0 && (
+                  <p className="text-[11px] font-bold leading-relaxed">
+                    The following serial numbers already exist in the system: <span className="font-black underline">{dbDuplicates.join(', ')}</span>. Please remove or correct them before proceeding.
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -809,7 +919,7 @@ const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, onClose, onSucces
             <button 
               form="stock-entry-form"
               type="submit"
-              disabled={submitting}
+              disabled={submitting || duplicateSerials.length > 0 || dbDuplicates.length > 0}
               className="flex-[2] py-4 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
               style={{
                 backgroundColor: 'var(--brand-accent)',

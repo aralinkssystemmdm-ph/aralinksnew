@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Search, Loader2, PackageCheck, AlertCircle, Calendar, Hash, Tag } from 'lucide-react';
+import { X, Search, Loader2, PackageCheck, AlertCircle, Calendar, Hash, Tag, MapPin } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { toTitleCase } from '../lib/utils';
 
@@ -130,61 +130,91 @@ const SerialNumbersViewModal: React.FC<SerialNumbersViewModalProps> = ({
               <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Loading serial numbers...</p>
             </div>
           ) : filteredSerials.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredSerials.map((s, idx) => (
-                <div 
-                  key={s.id || idx}
-                  className={`p-5 rounded-3xl border transition-all hover:shadow-xl group ${
-                    isDarkMode ? 'bg-slate-800/50 border-slate-700 hover:border-brand-orange/30' : 'bg-slate-50/50 border-slate-100 hover:border-brand-orange/30'
-                  }`}
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 shadow-sm flex items-center justify-center border border-slate-100 dark:border-slate-600">
-                        <Hash className="text-brand-orange" size={18} />
-                      </div>
-                      <div>
-                        <p className={`text-sm font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
-                          {s.serial_number}
-                        </p>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                          #{idx + 1}
-                        </p>
-                      </div>
-                    </div>
-                    <div className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 border ${
-                      s.condition === 'Brand New' || s.condition === 'brand_new'
-                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
-                        : s.condition === 'Used' || s.condition === 'used'
-                        ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
-                        : s.condition === 'Defective' || s.condition === 'defective'
-                        ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-                        : s.condition === 'Disposal' || s.condition === 'disposal'
-                        ? 'bg-red-500/10 text-red-500 border-red-500/20'
-                        : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-                    }`}>
-                      <Tag size={10} />
-                      {toTitleCase(s.condition || 'N/A')}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Status</span>
-                      <span className={`text-[10px] font-black uppercase ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
-                        {s.status || 'Active'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-1 text-right">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Date Added</span>
-                      <div className="flex items-center justify-end gap-1.5 text-[10px] font-black text-slate-400 uppercase">
-                        <Calendar size={10} />
-                        {new Date(s.created_at).toLocaleDateString()}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className={`overflow-hidden rounded-3xl border ${isDarkMode ? 'border-slate-800' : 'border-slate-100'}`}>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className={isDarkMode ? 'bg-slate-800/50' : 'bg-slate-50'}>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">#</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Serial Number</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Condition</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Location</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 text-right">Date Added</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredSerials.map((s, idx) => (
+                      <tr 
+                        key={s.id || idx}
+                        className={`transition-colors h-16 ${
+                          isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/50'
+                        }`}
+                      >
+                        <td className="px-6 py-4">
+                          <span className="text-[11px] font-bold text-slate-400">
+                            {idx + 1}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isDarkMode ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                              <Hash size={14} className="text-brand-orange" />
+                            </div>
+                            <span className={`text-sm font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
+                              {s.serial_number}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-2 border ${
+                              s.status === 'Available' 
+                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                                : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+                            }`}>
+                              <div className={`w-1.5 h-1.5 rounded-full ${s.status === 'Available' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                              {s.status || 'Available'}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className={`inline-flex px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest items-center gap-1.5 border ${
+                            s.condition === 'Brand New' || s.condition === 'brand_new'
+                              ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                              : s.condition === 'Used' || s.condition === 'used'
+                              ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
+                              : s.condition === 'Defective' || s.condition === 'defective'
+                              ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                              : s.condition === 'Disposal' || s.condition === 'disposal'
+                              ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                              : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+                          }`}>
+                            <Tag size={10} />
+                            {toTitleCase(s.condition || 'N/A')}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border ${
+                            isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'
+                          }`}>
+                            <MapPin size={12} className="text-brand-orange" />
+                            <span className={`text-[11px] font-black uppercase tracking-widest ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                              {s.location || 'Unknown'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2 text-[10px] font-black text-slate-400 uppercase">
+                            <Calendar size={12} />
+                            {new Date(s.created_at).toLocaleDateString()}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">

@@ -491,9 +491,9 @@ const InventoryDetailsModal: React.FC<InventoryDetailsModalProps> = ({ isOpen, o
                        <Box size={20} />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-3">
-                          <span className={`text-xs font-black uppercase tracking-widest ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
+                          <span className={`text-sm font-black uppercase tracking-widest ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
                             {(tx.transaction_type === 'Initial' || tx.transaction_type === 'Replenishment') ? 'Initial' : tx.transaction_type}
                           </span>
                           
@@ -525,83 +525,99 @@ const InventoryDetailsModal: React.FC<InventoryDetailsModalProps> = ({ isOpen, o
                             </div>
                           )}
                         </div>
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
                           {new Date(tx.created_at).toLocaleDateString()}
                         </span>
                       </div>
-                      <div className={`mb-2 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                      <div className={`mb-3 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                         {tx.transaction_type === 'Transfer' ? (
-                          <div className="space-y-1.5 py-1">
+                          <div className="space-y-2 py-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-[13px] font-bold">
+                              <span className="text-sm font-bold">
                                 Transfer <span className="text-red-500 font-black">(-) {tx.quantity}</span> from <span className="underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4">{tx.from_location}</span>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-[13px] font-bold">
+                              <span className="text-sm font-bold">
                                 Transfer <span className="text-emerald-500 font-black">{tx.quantity} (units)</span> to <span className="underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4">{tx.to_location}</span>
                               </span>
                             </div>
                           </div>
                         ) : (
-                          <p className="text-sm font-bold">
+                          <p className="text-base font-bold">
                             {(tx.transaction_type === 'Initial' || tx.transaction_type === 'Replenishment') ? (
-                              <>Initialized <span style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> units at <span className="underline">{tx.to_location}</span></>
+                              <>Initialized <span className="font-black" style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> units at <span className="underline">{tx.to_location}</span></>
                             ) : tx.transaction_type === 'Adjustment' ? (
-                              <>Adjusted stock by <span style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> at <span className="underline">{tx.to_location}</span></>
+                              <>Adjusted stock by <span className="font-black" style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> at <span className="underline">{tx.to_location}</span></>
                             ) : (
-                              <>Delivered <span style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> units to <span className="underline">{tx.to_location}</span></>
+                              <>Delivered <span className="font-black" style={{ color: 'var(--brand-accent)' }}>{tx.quantity}</span> units to <span className="underline">{tx.to_location}</span></>
                             )}
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-1.5">
-                          <User size={12} className="text-slate-400" />
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      <div className="flex items-center gap-6 mb-4">
+                        <div className="flex items-center gap-2">
+                          <User size={14} className="text-slate-400" />
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
                             {formatCreatedBy(tx.created_by)}
                           </span>
                         </div>
                         {tx.reference_id && (
-                          <div className="flex items-center gap-1.5">
-                            <History size={12} className="text-slate-400" />
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{tx.reference_id}</span>
+                          <div className="flex items-center gap-2">
+                            <History size={14} className="text-slate-400" />
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{tx.reference_id}</span>
                           </div>
                         )}
                       </div>
 
                       {tx.serial_numbers && tx.serial_numbers.length > 0 && (
-                        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/50">
+                        <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/50">
                           <button
                             onClick={() => setExpandedSerials(prev => ({ ...prev, [tx.id]: !prev[tx.id] }))}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                              expandedSerials[tx.id] 
-                                ? 'bg-red-500 text-white shadow-lg shadow-red-500/20' 
-                                : 'bg-[#FE4E02]/10 text-[#FE4E02] hover:bg-[#FE4E02] hover:text-white'
-                            }`}
+                            className="flex items-center justify-between w-full mb-3 group transition-all text-left"
                           >
-                            <Box size={14} className={expandedSerials[tx.id] ? 'animate-pulse' : ''} />
-                            {expandedSerials[tx.id] ? 'Hide' : 'View'} {tx.serial_numbers.length} Serial Numbers
-                            <ChevronDown size={14} className={`transition-transform duration-300 ${expandedSerials[tx.id] ? 'rotate-180' : ''}`} />
-                         </button>
+                            <div className="flex items-center gap-2">
+                              <Box size={14} className="text-brand-orange" />
+                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-brand-orange transition-colors">
+                                Linked Serials ({tx.serial_numbers.length})
+                              </span>
+                            </div>
+                            <div className={`p-1 rounded-md transition-all ${
+                              expandedSerials[tx.id] 
+                                ? 'bg-brand-orange text-white shadow-lg shadow-brand-orange/20' 
+                                : isDarkMode ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'
+                            }`}>
+                              <ChevronDown size={12} className={`transition-transform duration-300 ${expandedSerials[tx.id] ? 'rotate-180' : ''}`} />
+                            </div>
+                          </button>
 
                           {expandedSerials[tx.id] && (
-                            <div className="mt-2 grid grid-cols-2 gap-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 animate-in slide-in-from-top-1 duration-200">
-                               {tx.serial_numbers.map((sn, idx) => (
-                                 <div key={idx} className="flex items-center gap-2">
-                                     <div className="w-1 h-1 rounded-full bg-[#FE4E02]/60" />
-                                     <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">{sn}</span>
-                                 </div>
-                               ))}
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 animate-in slide-in-from-top-2 duration-200">
+                              {tx.serial_numbers.map((sn, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${
+                                    isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-100'
+                                  }`}
+                                >
+                                  <div className="w-1.5 h-1.5 rounded-full bg-brand-orange" />
+                                  <span className={`font-mono text-xs font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                                    {sn}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
                           )}
                         </div>
                       )}
 
                       {tx.reason && (
-                        <p className="mt-2 text-[10px] italic text-slate-500 bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
-                          Reason: {tx.reason}
-                        </p>
+                        <div className={`mt-4 p-4 rounded-2xl border ${
+                          isDarkMode ? 'bg-slate-900/50 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-100 text-slate-500'
+                        }`}>
+                          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-1">Reason / Notes</p>
+                          <p className="text-xs font-semibold italic">{tx.reason}</p>
+                        </div>
                       )}
                     </div>
                   </div>
